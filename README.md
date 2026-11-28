@@ -175,7 +175,9 @@ the iWSP evolve experiments — OpenRouter instead of Claude Code)
   weight delta against a random control — does the eval see a real
   direction or just perturbation magnitude?
 - **Run the stack on GPU**: every remote op — eval, merges, fact writes —
-  runs on a pod via the RunPod Tinker tab's weight-space accordion
+  runs on a pod via the RunPod Tinker tab's weight-space accordion —
+  or locally if your hardware has the compute (or the model is small
+  enough for it)
 - **Follow the research trail**: steering-first neuron interpretation
   ([neuron-explorer](https://github.com/lyramakesmusic/neuron-explorer)) and
   circuit attribution ([circuit-tracer](https://github.com/safety-research/circuit-tracer))
