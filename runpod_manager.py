@@ -247,6 +247,7 @@ class RunPodManager:
         "sweep_eval.py",
         "train.py",
         "damage_model.py",
+        "directed_damage.py",
         "podwatch.sh",
         "runpod_requirements.txt",
     ]
