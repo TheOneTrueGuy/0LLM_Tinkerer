@@ -76,7 +76,8 @@ def main():
     tok = AutoTokenizer.from_pretrained(args.base)
     tok.pad_token = tok.pad_token or tok.eos_token
     model = AutoModelForCausalLM.from_pretrained(
-        args.base, torch_dtype=torch.float16).cuda()
+        args.base,
+        torch_dtype=torch.float32 if args.full else torch.float16).cuda()
     print(f"=== load: {args.base} ({time.time()-t0:.0f}s) ===", flush=True)
 
     probes = load_train_probes(args.dataset, args.n, args.seed)
