@@ -110,7 +110,7 @@ def main():
         output_dir=f"{args.out}_trainer", num_train_epochs=args.epochs,
         per_device_train_batch_size=args.batch,
         learning_rate=args.lr, lr_scheduler_type="cosine",
-        logging_steps=25, save_strategy="no", fp16=True,
+        logging_steps=25, save_strategy="no", fp16=not args.full,
         report_to=[], seed=args.seed)
 
     print("=== train ===", flush=True)
