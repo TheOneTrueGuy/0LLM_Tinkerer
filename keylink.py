@@ -210,11 +210,13 @@ def main():
     print(f"=== load {a.donor} ===", flush=True)
     tokA = AutoTokenizer.from_pretrained(a.donor)
     tokA.padding_side = "right"
-    mA = AutoModelForCausalLM.from_pretrained(a.donor, torch_dtype="auto").eval()
+    mA = AutoModelForCausalLM.from_pretrained(
+        a.donor, torch_dtype="auto", device_map="auto").eval()
     print(f"=== load {a.recipient} ===", flush=True)
     tokB = AutoTokenizer.from_pretrained(a.recipient)
     tokB.padding_side = "right"
-    mB = AutoModelForCausalLM.from_pretrained(a.recipient, torch_dtype="auto").eval()
+    mB = AutoModelForCausalLM.from_pretrained(
+        a.recipient, torch_dtype="auto", device_map="auto").eval()
     print(f"=== layers: {num_layers(mA)} donor, {num_layers(mB)} recip ===",
           flush=True)
 
