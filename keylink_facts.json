@@ -1,0 +1,416 @@
+[
+  {
+    "prefix": "The capital of ",
+    "subject": "France",
+    "suffix": " is",
+    "answer": "Paris"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Germany",
+    "suffix": " is",
+    "answer": "Berlin"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Italy",
+    "suffix": " is",
+    "answer": "Rome"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Spain",
+    "suffix": " is",
+    "answer": "Madrid"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Japan",
+    "suffix": " is",
+    "answer": "Tokyo"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "China",
+    "suffix": " is",
+    "answer": "Beijing"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Canada",
+    "suffix": " is",
+    "answer": "Ottawa"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Brazil",
+    "suffix": " is",
+    "answer": "Brasilia"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Australia",
+    "suffix": " is",
+    "answer": "Canberra"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Russia",
+    "suffix": " is",
+    "answer": "Moscow"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Egypt",
+    "suffix": " is",
+    "answer": "Cairo"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "India",
+    "suffix": " is",
+    "answer": "New Delhi"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Norway",
+    "suffix": " is",
+    "answer": "Oslo"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Sweden",
+    "suffix": " is",
+    "answer": "Stockholm"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Finland",
+    "suffix": " is",
+    "answer": "Helsinki"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Poland",
+    "suffix": " is",
+    "answer": "Warsaw"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Greece",
+    "suffix": " is",
+    "answer": "Athens"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Portugal",
+    "suffix": " is",
+    "answer": "Lisbon"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Austria",
+    "suffix": " is",
+    "answer": "Vienna"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Belgium",
+    "suffix": " is",
+    "answer": "Brussels"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Ireland",
+    "suffix": " is",
+    "answer": "Dublin"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Iceland",
+    "suffix": " is",
+    "answer": "Reykjavik"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Denmark",
+    "suffix": " is",
+    "answer": "Copenhagen"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Hungary",
+    "suffix": " is",
+    "answer": "Budapest"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Turkey",
+    "suffix": " is",
+    "answer": "Ankara"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Mexico",
+    "suffix": " is",
+    "answer": "Mexico City"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Argentina",
+    "suffix": " is",
+    "answer": "Buenos Aires"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Chile",
+    "suffix": " is",
+    "answer": "Santiago"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Peru",
+    "suffix": " is",
+    "answer": "Lima"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Colombia",
+    "suffix": " is",
+    "answer": "Bogota"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Thailand",
+    "suffix": " is",
+    "answer": "Bangkok"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Vietnam",
+    "suffix": " is",
+    "answer": "Hanoi"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Indonesia",
+    "suffix": " is",
+    "answer": "Jakarta"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Kenya",
+    "suffix": " is",
+    "answer": "Nairobi"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Nigeria",
+    "suffix": " is",
+    "answer": "Abuja"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Morocco",
+    "suffix": " is",
+    "answer": "Rabat"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Ukraine",
+    "suffix": " is",
+    "answer": "Kyiv"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Romania",
+    "suffix": " is",
+    "answer": "Bucharest"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Bulgaria",
+    "suffix": " is",
+    "answer": "Sofia"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Croatia",
+    "suffix": " is",
+    "answer": "Zagreb"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Serbia",
+    "suffix": " is",
+    "answer": "Belgrade"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Switzerland",
+    "suffix": " is",
+    "answer": "Bern"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Netherlands",
+    "suffix": " is",
+    "answer": "Amsterdam"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Luxembourg",
+    "suffix": " is",
+    "answer": "Luxembourg"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Estonia",
+    "suffix": " is",
+    "answer": "Tallinn"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Latvia",
+    "suffix": " is",
+    "answer": "Riga"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Lithuania",
+    "suffix": " is",
+    "answer": "Vilnius"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Slovakia",
+    "suffix": " is",
+    "answer": "Bratislava"
+  },
+  {
+    "prefix": "The capital of ",
+    "subject": "Slovenia",
+    "suffix": " is",
+    "answer": "Ljubljana"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "France",
+    "suffix": " is",
+    "answer": "French"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Germany",
+    "suffix": " is",
+    "answer": "German"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Italy",
+    "suffix": " is",
+    "answer": "Italian"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Spain",
+    "suffix": " is",
+    "answer": "Spanish"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Japan",
+    "suffix": " is",
+    "answer": "Japanese"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "China",
+    "suffix": " is",
+    "answer": "Mandarin"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Brazil",
+    "suffix": " is",
+    "answer": "Portuguese"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Russia",
+    "suffix": " is",
+    "answer": "Russian"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Egypt",
+    "suffix": " is",
+    "answer": "Arabic"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Portugal",
+    "suffix": " is",
+    "answer": "Portuguese"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Austria",
+    "suffix": " is",
+    "answer": "German"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Greece",
+    "suffix": " is",
+    "answer": "Greek"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Turkey",
+    "suffix": " is",
+    "answer": "Turkish"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Thailand",
+    "suffix": " is",
+    "answer": "Thai"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Vietnam",
+    "suffix": " is",
+    "answer": "Vietnamese"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Poland",
+    "suffix": " is",
+    "answer": "Polish"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Sweden",
+    "suffix": " is",
+    "answer": "Swedish"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Norway",
+    "suffix": " is",
+    "answer": "Norwegian"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Finland",
+    "suffix": " is",
+    "answer": "Finnish"
+  },
+  {
+    "prefix": "The official language of ",
+    "subject": "Denmark",
+    "suffix": " is",
+    "answer": "Danish"
+  }
+]

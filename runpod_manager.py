@@ -248,6 +248,8 @@ class RunPodManager:
         "train.py",
         "damage_model.py",
         "directed_damage.py",
+        "keylink.py",
+        "keylink_facts.json",
         "podwatch.sh",
         "runpod_requirements.txt",
     ]
