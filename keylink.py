@@ -164,6 +164,8 @@ def swap_generate(model, tok, prompt, layer, pos, new_state, ntok=8):
 
     def hook(mod, args, out):
         h = out[0] if isinstance(out, tuple) else out
+        if h.shape[1] <= pos:  # KV-cached decode steps have seq_len 1
+            return out
         h = h.clone()
         h[0, pos] = new_state.to(h.device, h.dtype)
         return (h,) + tuple(out[1:]) if isinstance(out, tuple) else h
