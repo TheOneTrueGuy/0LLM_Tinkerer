@@ -94,7 +94,9 @@ def key_state(model, tok, prefix, subject, suffix, layer):
     dev = next(model.parameters()).device
     enc = tok(prompt, return_tensors="pt", return_offsets_mapping=True,
               add_special_tokens=False)
-    offs = enc["offset_mapping"][0].tolist()
+    offs = enc["offset_mapping"]
+    offs = offs.tolist() if hasattr(offs, "tolist") else offs
+    offs = offs[0] if offs and isinstance(offs[0][0], (list, tuple)) else offs
     s0, s1 = len(prefix), len(prefix) + len(subject)
     span = [i for i, (a, b) in enumerate(offs)
             if a < s1 and b > s0 and b > a]
@@ -180,7 +182,9 @@ def swap_generate(model, tok, prompt, layer, pos, new_state, ntok=8):
 def subject_pos(tok, prefix, subject, suffix):
     enc = tok(f"{prefix}{subject}{suffix}", return_offsets_mapping=True,
               add_special_tokens=False)
-    offs = enc["offset_mapping"].tolist()
+    offs = enc["offset_mapping"]
+    offs = offs.tolist() if hasattr(offs, "tolist") else offs
+    offs = offs[0] if offs and isinstance(offs[0][0], (list, tuple)) else offs
     s0, s1 = len(prefix), len(prefix) + len(subject)
     span = [i for i, (a, b) in enumerate(offs) if a < s1 and b > s0 and b > a]
     return span[-1]
