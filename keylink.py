@@ -305,8 +305,8 @@ def main():
             elif mode == "random":
                 g = torch.Generator().manual_seed(1)
                 Q, _ = torch.linalg.qr(
-                    torch.randn(z.shape[0], muB.shape[0], generator=g))
-                z2 = muB + s * (z - muA) @ Q
+                    torch.randn(muB.shape[0], z.shape[0], generator=g))
+                z2 = muB + s * (z - muA) @ Q.T
             others = [t for t in facts_sub
                       if t is not f and t["prefix"] == f["prefix"]]
             if not others:
