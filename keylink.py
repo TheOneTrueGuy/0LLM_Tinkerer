@@ -232,6 +232,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--pca", default="",
                     help="comma list of PCA ranks to test on best pair")
+    ap.add_argument("--per-fact", action="store_true",
+                    help="log hit/miss per test fact at best pair")
     ap.add_argument("--out", default="keylink_map.pt")
     a = ap.parse_args()
 
@@ -340,7 +342,12 @@ def main():
             prompt = other["prefix"] + tgt + other["suffix"]
             pos = subject_pos(tokB, other["prefix"], tgt, other["suffix"])
             out = norm_ans(swap_generate(mB, tokB, prompt, lB, pos, z2))
-            if out.startswith(norm_ans(f["answer"])):
+            hit = out.startswith(norm_ans(f["answer"]))
+            if mode == "rotated" and a.per_fact:
+                print(f"    FACT {int(hit)} [{f['prefix'].strip()}] "
+                      f"{f['subject']!r}->{f['answer']!r} got {out!r}",
+                      flush=True)
+            if hit:
                 hits += 1
         return hits / max(1, len(facts_sub))
 
