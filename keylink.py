@@ -387,7 +387,7 @@ def main():
         hits = hits_l = 0
         for f in facts_sub:
             z = key_state(mA, tokA, f["prefix"], f["subject"], f["suffix"], lA)
-            if mode == "rotated":
+            if mode in ("rotated", "dark"):
                 z2 = apply_map(z, R, s, muA, muB)
             elif mode == "selfswap":
                 z2 = key_state(mB, tokB, f["prefix"], f["subject"],
