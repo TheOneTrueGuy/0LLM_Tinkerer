@@ -260,10 +260,15 @@ def main():
     # ---- recall filter: facts BOTH models get right on their own ----
     keptA = recall_filter(mA, tokA, facts, "donor")
     both = recall_filter(mB, tokB, keptA, "recipient")
+    # dark set: donor recalls, recipient does NOT
+    both_subj = {(f["prefix"], f["subject"]) for f in both}
+    dark = [f for f in keptA
+            if (f["prefix"], f["subject"]) not in both_subj]
     rng.shuffle(both)
     val, test = both[:a.n_val], both[a.n_val:a.n_val + a.n_test]
     print(f"=== shared-recall facts: {len(both)} "
-          f"(val {len(val)}, test {len(test)}) ===", flush=True)
+          f"(val {len(val)}, test {len(test)}), dark {len(dark)} ===",
+          flush=True)
 
     if a.stage == "recall":
         print("RESULT: " + json.dumps({"both_recall": len(both)}), flush=True)
@@ -392,14 +397,20 @@ def main():
                 Q, _ = torch.linalg.qr(
                     torch.randn(muB.shape[0], z.shape[0], generator=g))
                 z2 = muB + s * (z - muA) @ Q.T
-            others = [t for t in facts_sub
-                      if t is not f and t["prefix"] == f["prefix"]]
-            if not others:
-                continue
-            other = rng.choice(others)
-            tgt = other["subject"]
-            prompt = other["prefix"] + tgt + other["suffix"]
-            pos = subject_pos(tokB, other["prefix"], tgt, other["suffix"])
+            if mode == "dark":
+                # inject donor's key for THIS fact into recipient's own
+                # (failed) prompt — does the answer surface?
+                pf, tgt, sf = f["prefix"], f["subject"], f["suffix"]
+            else:
+                others = [t for t in facts_sub
+                          if t is not f and t["prefix"] == f["prefix"]]
+                if not others:
+                    continue
+                other = rng.choice(others)
+                pf, tgt, sf = (other["prefix"], other["subject"],
+                               other["suffix"])
+            prompt = pf + tgt + sf
+            pos = subject_pos(tokB, pf, tgt, sf)
             out = norm_ans(swap_generate(mB, tokB, prompt, lB, pos, z2))
             hit = out.startswith(norm_ans(f["answer"]))
             first3 = "\n".join(out.split("\n")[:3])
@@ -431,6 +442,13 @@ def main():
                                   mode="selfswap")
     rand_acc, rand_len = transfer(test, best["lA"], best["lB"],
                                   mode="random")
+
+    dark_acc = dark_len = 0.0
+    if dark:
+        dark_acc, dark_len = transfer(dark, best["lA"], best["lB"],
+                                      mode="dark")
+        print(f"=== dark-memory unlock: {dark_acc:.3f}/{dark_len:.3f} "
+              f"(n={len(dark)}) ===", flush=True)
 
     pca_results = {}
     if a.pca:
@@ -541,6 +559,8 @@ def main():
         "test_transfer": [round(test_acc, 4), round(test_len, 4)],
         "self_swap": [round(self_acc, 4), round(self_len, 4)],
         "random_rot": [round(rand_acc, 4), round(rand_len, 4)],
+        "dark_unlock": [round(dark_acc, 4), round(dark_len, 4)],
+        "n_dark": len(dark),
         "pca_test": pca_results,
         "chain_test": chain_results,
         "seconds": round(time.time() - t0, 1)}, indent=1), flush=True)
