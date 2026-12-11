@@ -250,6 +250,7 @@ class RunPodManager:
         "directed_damage.py",
         "keylink.py",
         "keylink_facts.json",
+        "theta_probe.py",
         "podwatch.sh",
         "runpod_requirements.txt",
     ]
