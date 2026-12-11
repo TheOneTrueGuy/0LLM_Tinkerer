@@ -125,6 +125,28 @@ def apply_map(z, R, s, muA, muB):
     return muB + s * (z.float().cpu() - muA) @ R
 
 
+def fit_map_pca(ZA, ZB, k):
+    """PCA-compressed Procrustes: project both spaces to top-k PCs,
+    fit rotation there, decode back through B's basis."""
+    muA, muB = ZA.mean(0), ZB.mean(0)
+    A = (ZA - muA).float()
+    B = (ZB - muB).float()
+    _, _, Va = torch.linalg.svd(A, full_matrices=False)
+    _, _, Vb = torch.linalg.svd(B, full_matrices=False)
+    PA = Va[:k].T          # dA x k
+    PB = Vb[:k].T          # dB x k
+    Ac, Bc = A @ PA, B @ PB
+    M = Ac.T @ Bc
+    U, _, Vt = torch.linalg.svd(M, full_matrices=False)
+    Rk = U @ Vt
+    s = Bc.norm() / (Ac.norm() + 1e-8)
+    return PA, PB, Rk, float(s), muA, muB
+
+
+def apply_map_pca(z, PA, PB, Rk, s, muA, muB):
+    return muB + s * ((z.float().cpu() - muA) @ PA @ Rk) @ PB.T
+
+
 # ---------------- fact bank ----------------
 
 def load_facts(path):
@@ -208,6 +230,8 @@ def main():
     ap.add_argument("--n-val", type=int, default=25)
     ap.add_argument("--n-test", type=int, default=35)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--pca", default="",
+                    help="comma list of PCA ranks to test on best pair")
     ap.add_argument("--out", default="keylink_map.pt")
     a = ap.parse_args()
 
@@ -335,6 +359,35 @@ def main():
     test_acc = transfer(test, best["lA"], best["lB"])
     self_acc = transfer(test, best["lA"], best["lB"], mode="selfswap")
     rand_acc = transfer(test, best["lA"], best["lB"], mode="random")
+
+    pca_results = {}
+    if a.pca:
+        def transfer_pca(facts_sub, lA, lB, k):
+            PA, PB, Rk, sk, muA, muB = fit_map_pca(ZA[lA], ZB[lB], k)
+            hits = 0
+            for f in facts_sub:
+                z = key_state(mA, tokA, f["prefix"], f["subject"],
+                              f["suffix"], lA)
+                z2 = apply_map_pca(z, PA, PB, Rk, sk, muA, muB)
+                others = [t for t in facts_sub
+                          if t is not f and t["prefix"] == f["prefix"]]
+                if not others:
+                    continue
+                other = rng.choice(others)
+                tgt = other["subject"]
+                prompt = other["prefix"] + tgt + other["suffix"]
+                pos = subject_pos(tokB, other["prefix"], tgt,
+                                  other["suffix"])
+                out = norm_ans(swap_generate(mB, tokB, prompt, lB,
+                                             pos, z2))
+                if out.startswith(norm_ans(f["answer"])):
+                    hits += 1
+            return hits / max(1, len(facts_sub))
+        for k in [int(x) for x in a.pca.split(",")]:
+            acc = transfer_pca(test, best["lA"], best["lB"], k)
+            pca_results[k] = round(acc, 4)
+            print(f"=== pca k={k} test: {acc:.3f} ===", flush=True)
+
     print("RESULT: " + json.dumps({
         "donor": a.donor, "recipient": a.recipient,
         "both_recall": len(both), "n_fit": n_pos,
@@ -342,6 +395,7 @@ def main():
         "test_transfer": round(test_acc, 4),
         "self_swap": round(self_acc, 4),
         "random_rot": round(rand_acc, 4),
+        "pca_test": pca_results,
         "seconds": round(time.time() - t0, 1)}, indent=1), flush=True)
 
 
