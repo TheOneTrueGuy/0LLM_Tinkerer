@@ -274,18 +274,75 @@ def main():
     layersB = [l for l in layers if l < num_layers(mB)]
 
     # ---- fit: paired states at shared corpus positions ----
-    # corpus: generic text, same texts through both models (same family
-    # tokenizer assumed -> shared token positions trivially align)
     from datasets import load_dataset
     ds = load_dataset("wikitext", "wikitext-2-raw-v1", split="train")
     lines = [l["text"] for l in ds if len(l["text"].split()) > 20]
     rng.shuffle(lines)
     chunk = " ".join(lines[:80])
-    ids = tokA(chunk, add_special_tokens=False,
-               return_tensors="pt").input_ids[0]
-    n_pos = min(a.n_fit, ids.numel())
-    pos = sorted(rng.sample(range(ids.numel()), n_pos))
-    print(f"=== fit: {n_pos} shared positions ===", flush=True)
+
+    import bisect
+
+    def tok_at(offs, starts, p):
+        i = bisect.bisect_right(starts, p) - 1
+        if i < 0:
+            return -1
+        s, e = offs[i]
+        return i if s <= p < e and e > s else -1
+
+    same_tok = tokA.get_vocab() == tokB.get_vocab()
+    if same_tok:
+        # same tokenizer -> token positions trivially align
+        encA = tokA(chunk, add_special_tokens=False,
+                    return_offsets_mapping=True)
+        ids = torch.tensor(encA["input_ids"])
+        idsB = ids
+        offA = encA["offset_mapping"]
+        offA = offA[0] if offA and isinstance(offA[0][0], (list, tuple)) \
+            else offA
+        n_pos = min(a.n_fit, ids.numel())
+        posA = sorted(rng.sample(range(ids.numel()), n_pos))
+        posB = posA
+        pair_chars = [offA[p][0] for p in posA]
+        print(f"=== fit: {n_pos} shared positions (same tok) ===",
+              flush=True)
+    else:
+        # different tokenizers -> align by CHARACTER offset:
+        # pick char positions, take the token covering each in both
+        encA = tokA(chunk, add_special_tokens=False,
+                    return_offsets_mapping=True)
+        encB = tokB(chunk, add_special_tokens=False,
+                    return_offsets_mapping=True)
+        ids = encA["input_ids"]
+        ids = ids[0] if ids and isinstance(ids[0], list) else ids
+        idsB = encB["input_ids"]
+        idsB = idsB[0] if idsB and isinstance(idsB[0], list) else idsB
+        offA = encA["offset_mapping"]
+        offA = offA[0] if offA and isinstance(offA[0][0], (list, tuple)) \
+            else offA
+        offB = encB["offset_mapping"]
+        offB = offB[0] if offB and isinstance(offB[0][0], (list, tuple)) \
+            else offB
+        ids = torch.tensor(ids)
+        idsB = torch.tensor(idsB)
+
+        startsA = [s for s, _ in offA]
+        startsB = [s for s, _ in offB]
+        cands = rng.sample(range(len(chunk)),
+                           min(len(chunk), a.n_fit * 4))
+        pairs, seen = [], set()
+        for p in cands:
+            iA, iB = tok_at(offA, startsA, p), tok_at(offB, startsB, p)
+            if iA >= 0 and iB >= 0 and (iA, iB) not in seen:
+                seen.add((iA, iB))
+                pairs.append((iA, iB, p))
+            if len(pairs) >= a.n_fit:
+                break
+        n_pos = len(pairs)
+        posA = [p[0] for p in pairs]
+        posB = [p[1] for p in pairs]
+        pair_chars = [p[2] for p in pairs]
+        print(f"=== fit: {n_pos} char-aligned positions (cross-tok) "
+              f"===", flush=True)
 
     ZA, ZB = {}, {}
     devA = next(mA.parameters()).device
@@ -298,16 +355,16 @@ def main():
         with torch.no_grad():
             mA(input_ids=ids.unsqueeze(0).to(devA))
         h.remove()
-        ZA[L] = cap["h"][0, torch.tensor(pos)].float().cpu()
+        ZA[L] = cap["h"][0, torch.tensor(posA)].float().cpu()
     for L in layersB:
         st = block_stack(mB)
         cap = {}
         h = st[L].register_forward_hook(
             lambda m, ar, o: cap.setdefault("h", o[0] if isinstance(o, tuple) else o))
         with torch.no_grad():
-            mB(input_ids=ids.unsqueeze(0).to(devB))
+            mB(input_ids=idsB.unsqueeze(0).to(devB))
         h.remove()
-        ZB[L] = cap["h"][0, torch.tensor(pos)].float().cpu()
+        ZB[L] = cap["h"][0, torch.tensor(posB)].float().cpu()
 
     maps = {}
     for lA in layersA:
@@ -417,6 +474,22 @@ def main():
         test_c = recall_filter(mC, tokC, test, "chainC")
         if test_c:
             devC = next(mC.parameters()).device
+            if tokC.get_vocab() == tokA.get_vocab():
+                idsC, posC = ids, posA
+            else:
+                encC = tokC(chunk, add_special_tokens=False,
+                            return_offsets_mapping=True)
+                idsC = torch.tensor(encC["input_ids"])
+                offC = encC["offset_mapping"]
+                offC = offC[0] if offC and \
+                    isinstance(offC[0][0], (list, tuple)) else offC
+                startsC = [s for s, _ in offC]
+                posC = [tok_at(offC, startsC, p) for p in pair_chars]
+                keep = [i for i, t in enumerate(posC) if t >= 0]
+                posC = [posC[i] for i in keep]
+                keep_idx = torch.tensor(keep)
+                print(f"=== chain: {len(posC)}/{n_pos} positions "
+                      f"re-aligned to C ===", flush=True)
             ZC = {}
             for L in layersC:
                 st = block_stack(mC)
@@ -425,12 +498,15 @@ def main():
                     lambda m, ar, o: cap.setdefault(
                         "h", o[0] if isinstance(o, tuple) else o))
                 with torch.no_grad():
-                    mC(input_ids=ids.unsqueeze(0).to(devC))
+                    mC(input_ids=idsC.unsqueeze(0).to(devC))
                 h.remove()
-                ZC[L] = cap["h"][0, torch.tensor(pos)].float().cpu()
+                ZC[L] = cap["h"][0, torch.tensor(posC)].float().cpu()
             lB_best = best["lB"]
+            ZB_c = ZB[lB_best]
+            if tokC.get_vocab() != tokA.get_vocab():
+                ZB_c = ZB_c[keep_idx]
             for lC in layersC:
-                R2, s2, muB2, muC = fit_map(ZB[lB_best], ZC[lC])
+                R2, s2, muB2, muC = fit_map(ZB_c, ZC[lC])
                 hits = hits_l = 0
                 for f in test_c:
                     z = key_state(mA, tokA, f["prefix"], f["subject"],
