@@ -234,6 +234,8 @@ def main():
                     help="comma list of PCA ranks to test on best pair")
     ap.add_argument("--per-fact", action="store_true",
                     help="log hit/miss per test fact at best pair")
+    ap.add_argument("--chain", default="",
+                    help="third model: chain A->B->C rotation maps")
     ap.add_argument("--out", default="keylink_map.pt")
     a = ap.parse_args()
 
@@ -320,7 +322,7 @@ def main():
     # ---- swap: grid on val, test on best ----
     def transfer(facts_sub, lA, lB, mode="rotated"):
         R, s, muA, muB = maps[(lA, lB)]
-        hits = 0
+        hits = hits_l = 0
         for f in facts_sub:
             z = key_state(mA, tokA, f["prefix"], f["subject"], f["suffix"], lA)
             if mode == "rotated":
@@ -343,13 +345,16 @@ def main():
             pos = subject_pos(tokB, other["prefix"], tgt, other["suffix"])
             out = norm_ans(swap_generate(mB, tokB, prompt, lB, pos, z2))
             hit = out.startswith(norm_ans(f["answer"]))
+            first3 = "\n".join(out.split("\n")[:3])
+            hit_l = norm_ans(f["answer"]) in first3
             if mode == "rotated" and a.per_fact:
-                print(f"    FACT {int(hit)} [{f['prefix'].strip()}] "
+                print(f"    FACT {int(hit)}/{int(hit_l)} "
+                      f"[{f['prefix'].strip()}] "
                       f"{f['subject']!r}->{f['answer']!r} got {out!r}",
                       flush=True)
-            if hit:
-                hits += 1
-        return hits / max(1, len(facts_sub))
+            hits += hit
+            hits_l += hit_l
+        return hits / max(1, len(facts_sub)), hits_l / max(1, len(facts_sub))
 
     # NOTE on metric: swap donor fact's key into ANOTHER fact's prompt —
     # recipient should produce the DONOR fact's answer. This matches the
@@ -357,21 +362,24 @@ def main():
     grid = []
     for lA in layersA:
         for lB in layersB:
-            acc = transfer(val, lA, lB)
+            acc, acc_l = transfer(val, lA, lB)
             grid.append({"lA": lA, "lB": lB, "val_acc": round(acc, 4)})
-            print(f"=== val lA={lA} lB={lB}: {acc:.3f} ===", flush=True)
+            print(f"=== val lA={lA} lB={lB}: {acc:.3f}/{acc_l:.3f} ===",
+                  flush=True)
     best = max(grid, key=lambda r: r["val_acc"])
     print(f"=== best pair {best} ===", flush=True)
 
-    test_acc = transfer(test, best["lA"], best["lB"])
-    self_acc = transfer(test, best["lA"], best["lB"], mode="selfswap")
-    rand_acc = transfer(test, best["lA"], best["lB"], mode="random")
+    test_acc, test_len = transfer(test, best["lA"], best["lB"])
+    self_acc, self_len = transfer(test, best["lA"], best["lB"],
+                                  mode="selfswap")
+    rand_acc, rand_len = transfer(test, best["lA"], best["lB"],
+                                  mode="random")
 
     pca_results = {}
     if a.pca:
         def transfer_pca(facts_sub, lA, lB, k):
             PA, PB, Rk, sk, muA, muB = fit_map_pca(ZA[lA], ZB[lB], k)
-            hits = 0
+            hits = hits_l = 0
             for f in facts_sub:
                 z = key_state(mA, tokA, f["prefix"], f["subject"],
                               f["suffix"], lA)
@@ -387,22 +395,78 @@ def main():
                                   other["suffix"])
                 out = norm_ans(swap_generate(mB, tokB, prompt, lB,
                                              pos, z2))
-                if out.startswith(norm_ans(f["answer"])):
-                    hits += 1
-            return hits / max(1, len(facts_sub))
+                hits += out.startswith(norm_ans(f["answer"]))
+                hits_l += norm_ans(f["answer"]) in \
+                    "\n".join(out.split("\n")[:3])
+            return hits / max(1, len(facts_sub)), \
+                hits_l / max(1, len(facts_sub))
         for k in [int(x) for x in a.pca.split(",")]:
-            acc = transfer_pca(test, best["lA"], best["lB"], k)
-            pca_results[k] = round(acc, 4)
-            print(f"=== pca k={k} test: {acc:.3f} ===", flush=True)
+            acc, acc_l = transfer_pca(test, best["lA"], best["lB"], k)
+            pca_results[k] = [round(acc, 4), round(acc_l, 4)]
+            print(f"=== pca k={k} test: {acc:.3f}/{acc_l:.3f} ===",
+                  flush=True)
+
+    chain_results = {}
+    if a.chain:
+        print(f"=== load chain {a.chain} ===", flush=True)
+        tokC = AutoTokenizer.from_pretrained(a.chain)
+        tokC.padding_side = "right"
+        mC = AutoModelForCausalLM.from_pretrained(
+            a.chain, torch_dtype="auto", device_map="auto").eval()
+        layersC = [l for l in layersA if l < num_layers(mC)]
+        test_c = recall_filter(mC, tokC, test, "chainC")
+        if test_c:
+            devC = next(mC.parameters()).device
+            ZC = {}
+            for L in layersC:
+                st = block_stack(mC)
+                cap = {}
+                h = st[L].register_forward_hook(
+                    lambda m, ar, o: cap.setdefault(
+                        "h", o[0] if isinstance(o, tuple) else o))
+                with torch.no_grad():
+                    mC(input_ids=ids.unsqueeze(0).to(devC))
+                h.remove()
+                ZC[L] = cap["h"][0, torch.tensor(pos)].float().cpu()
+            lB_best = best["lB"]
+            for lC in layersC:
+                R2, s2, muB2, muC = fit_map(ZB[lB_best], ZC[lC])
+                hits = hits_l = 0
+                for f in test_c:
+                    z = key_state(mA, tokA, f["prefix"], f["subject"],
+                                  f["suffix"], best["lA"])
+                    zb = apply_map(z, *maps[(best["lA"], lB_best)])
+                    zc = muC + s2 * (zb - muB2) @ R2
+                    others = [t for t in test_c
+                              if t is not f
+                              and t["prefix"] == f["prefix"]]
+                    if not others:
+                        continue
+                    other = rng.choice(others)
+                    tgt = other["subject"]
+                    prompt = (other["prefix"] + tgt + other["suffix"])
+                    p2 = subject_pos(tokC, other["prefix"], tgt,
+                                     other["suffix"])
+                    out = norm_ans(swap_generate(mC, tokC, prompt,
+                                                 lC, p2, zc))
+                    hits += out.startswith(norm_ans(f["answer"]))
+                    hits_l += norm_ans(f["answer"]) in \
+                        "\n".join(out.split("\n")[:3])
+                n = max(1, len(test_c))
+                chain_results[lC] = [round(hits/n, 4), round(hits_l/n, 4)]
+                print(f"=== chain lC={lC}: {hits/n:.3f}/{hits_l/n:.3f} "
+                      f"(n={len(test_c)}) ===", flush=True)
 
     print("RESULT: " + json.dumps({
         "donor": a.donor, "recipient": a.recipient,
+        "chain": a.chain or None,
         "both_recall": len(both), "n_fit": n_pos,
         "best_pair": best, "grid": grid,
-        "test_transfer": round(test_acc, 4),
-        "self_swap": round(self_acc, 4),
-        "random_rot": round(rand_acc, 4),
+        "test_transfer": [round(test_acc, 4), round(test_len, 4)],
+        "self_swap": [round(self_acc, 4), round(self_len, 4)],
+        "random_rot": [round(rand_acc, 4), round(rand_len, 4)],
         "pca_test": pca_results,
+        "chain_test": chain_results,
         "seconds": round(time.time() - t0, 1)}, indent=1), flush=True)
 
 
