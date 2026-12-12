@@ -987,3 +987,14 @@ theta_slider.py (pod, 49s): TRAIT SLIDER WORKS END-TO-END.
 NEXT: sliders on LLM-scale targets (fact-bank trait? refusal?);
   text-conditioned direction discovery (description decode);
   multi-slider composition; file ThetaConfig upstream issue.
+
+## Dec 11 (cont.) — DARK KNOWLEDGE: slider = depth-of-burial dial
+theta_slider --relearn (pod, 45s): retrain slider models on 5-9 only:
+  acc(5-9) after 500 ex:  t=1.0: .79 | t=1.5: .27 | zeroed-head: .73 | scratch: .56
+  t=1.0 SUPPRESSES (dark knowledge — recovers faster than all controls)
+  t=1.5 is WORSE THAN ERASURE (slower than never-trained scratch —
+      overshoot anti-trains; suppression->erasure->anti-train w/ t)
+  all models lose 0-4 -> ~0 during 5-9-only retrain (generic
+  catastrophic forgetting, mirrors how B was made).
+NEXT: multi-trait composition (two directions, (t1,t2) grid);
+  scale target to timm/CIFAR or LLM-scale via theta-1B/3B.

@@ -56,6 +56,9 @@ def main():
     ap.add_argument("--relearn", action="store_true",
                     help="dark-knowledge probe: measure 5-9 relearning "
                          "speed on slider models vs scratch/zeroed-head")
+    ap.add_argument("--multi", action="store_true",
+                    help="two-trait composition: add a second "
+                         "(forget-0-4) direction, sweep (t1, t2) grid")
     a = ap.parse_args()
     t0 = time.time()
     dev = "cuda"
@@ -176,6 +179,42 @@ def main():
     else:
         relearn = None
 
+    # --- multi-trait composition: second independent direction ---
+    # C = A fine-tuned on 5-9 only (forgets 0-4). d2 = z_C - z_A.
+    # Decode on a (t1, t2) grid: do the two trait sliders compose?
+    if a.multi:
+        print("=== train trait donor C (fine-tune A on 5-9) ===",
+              flush=True)
+        mC = make_mlp(0)
+        mC.load_state_dict(sdA)
+        mC = train_mlp(mC, x[~keep], y[~keep], 1)
+        loC, hiC = acc_split(mC, xt, yt)
+        print(f"=== C: acc(0-4) {loC:.3f}  acc(5-9) {hiC:.3f} ===",
+              flush=True)
+        encC = pipe.encode(mC, lape=lape)
+        d2 = [lc - la for la, lc in zip(encA.latents, encC.latents)]
+
+        multi = []
+        for t1 in [0.0, 0.5, 1.0, 1.5]:
+            for t2 in [0.0, 0.5, 1.0, 1.5]:
+                enc_t = type(encA)(
+                    latents=[la + t1 * da + t2 * dc
+                             for la, da, dc in zip(
+                                 encA.latents, direction, d2)],
+                    state_dict=encA.state_dict)
+                dec = pipe.decode(enc_t, lape=lape)
+                m = make_mlp(0)
+                m.load_state_dict(dec.state_dict)
+                m = m.to(dev)
+                lo, hi = acc_split(m, xt, yt)
+                multi.append({"t1": t1, "t2": t2,
+                              "acc_lo": round(lo, 4),
+                              "acc_hi": round(hi, 4)})
+                print(f"=== multi t1={t1} t2={t2}: acc(0-4) {lo:.3f}  "
+                      f"acc(5-9) {hi:.3f} ===", flush=True)
+    else:
+        multi = None
+
     print("RESULT: " + json.dumps({
         "theta": a.theta,
         "A": {"lo": round(loA, 4), "hi": round(hiA, 4)},
@@ -184,6 +223,7 @@ def main():
         "weight_slide": rows_weight,
         "latent_rand": rows_rand,
         "relearn": relearn,
+        "multi": multi,
         "seconds": round(time.time() - t0, 1)}, indent=1), flush=True)
 
 
