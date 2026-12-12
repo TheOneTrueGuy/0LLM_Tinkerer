@@ -105,7 +105,7 @@ def embed_lape(model, missing_strings):
 def rel_err(sd_a, sd_b):
     errs = {}
     for k in sd_a:
-        a, b = sd_a[k].float(), sd_b[k].float()
+        a, b = sd_a[k].float().cpu(), sd_b[k].float().cpu()
         if a.shape == b.shape and a.numel():
             errs[k] = float((a - b).norm() / (a.norm() + 1e-12))
     return errs
