@@ -53,7 +53,7 @@ def train_mlp(model, x, y, epochs=2, bs=256):
     model = model.to(dev).train()
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
     for ep in range(epochs):
-        perm = torch.randperm(len(x), device=dev)
+        perm = torch.randperm(len(x))
         tot = 0.0
         for i in range(0, len(x), bs):
             xb, yb = x[perm[i:i + bs]].to(dev), y[perm[i:i + bs]].to(dev)
