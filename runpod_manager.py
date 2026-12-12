@@ -252,6 +252,7 @@ class RunPodManager:
         "keylink_facts.json",
         "theta_probe.py",
         "theta_metric.py",
+        "theta_slider.py",
         "podwatch.sh",
         "runpod_requirements.txt",
     ]
