@@ -53,6 +53,9 @@ def decode_at(pipe, encA, direction, t, lape):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--theta", default="weightspacelabs/theta-200M")
+    ap.add_argument("--relearn", action="store_true",
+                    help="dark-knowledge probe: measure 5-9 relearning "
+                         "speed on slider models vs scratch/zeroed-head")
     a = ap.parse_args()
     t0 = time.time()
     dev = "cuda"
@@ -130,6 +133,49 @@ def main():
     rows_rand = [probe_latent("latent-rand", rand_dir, t)
                  for t in [0.5, 1.0]]
 
+    # --- dark-knowledge probe: relearning speed on the "forgotten" ---
+    # half. If the slider erased the trait, relearning 5-9 should be
+    # as slow as learning from scratch; if it merely suppressed it
+    # ("dark knowledge"), recovery should be near-instant.
+    if a.relearn:
+        hi = y >= 5
+        x_hi, y_hi = x[hi][:3000], y[hi][:3000]
+        cps = [0, 250, 500, 1000, 2000, 3000]
+
+        def relearn_curve(tag, model):
+            model = model.to(dev).train()
+            opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
+            curve = {}
+            seen = 0
+            for cp in cps:
+                lo_c, hi_c = acc_split(model, xt, yt)
+                curve[cp] = {"lo": round(lo_c, 4), "hi": round(hi_c, 4)}
+                while seen < cp:
+                    xb = x_hi[seen:seen + 64].to(dev)
+                    yb = y_hi[seen:seen + 64].to(dev)
+                    loss = F.cross_entropy(model(xb), yb)
+                    opt.zero_grad()
+                    loss.backward()
+                    opt.step()
+                    seen += len(xb)
+            print(f"=== relearn {tag}: {curve} ===", flush=True)
+            return curve
+
+        relearn = {}
+        for t in [1.0, 1.5]:
+            m_t = decode_at(pipe, encA, direction, t, lape)
+            relearn[f"slider t={t}"] = relearn_curve(f"slider t={t}", m_t)
+        m_scratch = make_mlp(7)
+        relearn["scratch"] = relearn_curve("scratch", m_scratch)
+        m_dead = make_mlp(0)
+        sd_dead = {k: v.clone() for k, v in sdA.items()}
+        sd_dead["4.weight"][5:] = 0.0
+        sd_dead["4.bias"][5:] = 0.0
+        m_dead.load_state_dict(sd_dead)
+        relearn["zeroed-head A"] = relearn_curve("zeroed-head", m_dead)
+    else:
+        relearn = None
+
     print("RESULT: " + json.dumps({
         "theta": a.theta,
         "A": {"lo": round(loA, 4), "hi": round(hiA, 4)},
@@ -137,6 +183,7 @@ def main():
         "latent_slide": rows_latent,
         "weight_slide": rows_weight,
         "latent_rand": rows_rand,
+        "relearn": relearn,
         "seconds": round(time.time() - t0, 1)}, indent=1), flush=True)
 
 
