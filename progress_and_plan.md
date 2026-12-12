@@ -998,3 +998,20 @@ theta_slider --relearn (pod, 45s): retrain slider models on 5-9 only:
   catastrophic forgetting, mirrors how B was made).
 NEXT: multi-trait composition (two directions, (t1,t2) grid);
   scale target to timm/CIFAR or LLM-scale via theta-1B/3B.
+
+## Dec 11 (cont.) — MULTI-TRAIT COMPOSITION: sliders compose
+theta_slider --multi: B=forget-5-9 (d1), C=forget-0-4 (d2), decode z_A+t1*d1+t2*d2.
+  Axes near-orthogonal at moderate t (each dial independently
+  suppresses its trait). Interference at strong combined t:
+  (1,1)=.90/.74 confused middle not mutual amnesia; (1.5,1.5)=
+  broad damage .38/.33. Mixing-console model: independent gains
+  inside an operating envelope, crosstalk+clipping past it.
+  Log: sweep_runs/theta_slider_multi.txt
+INFRA: /job/<id>/log returns JSON {text, status, offset} — read
+  'text' field; pod had a ~10min dead-egress episode (85KB/s),
+  transient not host-level. ensure_pod_ready wait timeout < real
+  bootstrap time (~15-20min w/ theta deps) — poll /health manually.
+NEXT: scale target (timm ViT/ResNet on CIFAR); LLM-scale trait via
+  theta-1B/3B + fact-bank readout; text-conditioned direction
+  discovery; manifold saturation mapping; keylink dark-memory
+  rerun still queued; iWSP whenever.
