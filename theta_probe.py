@@ -30,16 +30,20 @@ def make_mlp(seed=0):
 
 
 def load_mnist(n_train=20000):
+    import numpy as np
     from datasets import load_dataset
     try:
         ds = load_dataset("ylecun/mnist")
     except Exception:
         ds = load_dataset("mnist")
-    x = torch.tensor(ds["train"]["image"][:n_train]).float() / 255.0
-    x = x.reshape(-1, 784)
+
+    def imgs(split, n):
+        return torch.from_numpy(
+            np.stack([np.array(im) for im in ds[split]["image"][:n]])
+        ).float().reshape(-1, 784) / 255.0
+    x = imgs("train", n_train)
     y = torch.tensor(ds["train"]["label"][:n_train])
-    xt = torch.tensor(ds["test"]["image"]).float() / 255.0
-    xt = xt.reshape(-1, 784)
+    xt = imgs("test", len(ds["test"]))
     yt = torch.tensor(ds["test"]["label"])
     return x, y, xt, yt
 
